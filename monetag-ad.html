@@ -23,10 +23,11 @@
     -->
     <script>(function(s){s.dataset.zone='11294915',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
     <!-- Report to the embedding popup whether an ad actually rendered, so the popup
-         can hide this slot when Monetag serves nothing (no empty box left in the UI). -->
+         can collapse this slot when Monetag serves nothing (no empty box in the UI).
+         Keeps polling so a late-rendering ad can still expand the slot after 'empty'. -->
     <script>
         (function () {
-            var started = Date.now(), reported = false;
+            var started = Date.now(), adSeen = false, emptySent = false;
             function hasAd() {
                 var kids = document.body.children;
                 for (var i = 0; i < kids.length; i++) {
@@ -37,16 +38,17 @@
                 }
                 return false;
             }
-            function report(status) {
-                if (reported) return;
-                reported = true;
+            function send(status) {
                 try { parent.postMessage({ source: 'monetag-ad', status: status }, '*'); } catch (e) {}
             }
             (function tick() {
-                if (reported) return;
-                if (hasAd()) { report('ok'); return; }
-                if (Date.now() - started > 3000) { report('empty'); return; }
-                setTimeout(tick, 250);
+                if (Date.now() - started > 15000) return;
+                if (hasAd()) {
+                    if (!adSeen) { adSeen = true; send('ok'); }
+                } else if (!emptySent && Date.now() - started > 4000) {
+                    emptySent = true; send('empty');
+                }
+                setTimeout(tick, 300);
             })();
         })();
     </script>
