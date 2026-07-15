@@ -22,5 +22,33 @@
       not the extension's CSP.
     -->
     <script>(function(s){s.dataset.zone='11294915',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+    <!-- Report to the embedding popup whether an ad actually rendered, so the popup
+         can hide this slot when Monetag serves nothing (no empty box left in the UI). -->
+    <script>
+        (function () {
+            var started = Date.now(), reported = false;
+            function hasAd() {
+                var kids = document.body.children;
+                for (var i = 0; i < kids.length; i++) {
+                    var el = kids[i];
+                    if (el.tagName === 'SCRIPT') continue;
+                    var r = el.getBoundingClientRect();
+                    if (r.width > 10 && r.height > 10) return true;
+                }
+                return false;
+            }
+            function report(status) {
+                if (reported) return;
+                reported = true;
+                try { parent.postMessage({ source: 'monetag-ad', status: status }, '*'); } catch (e) {}
+            }
+            (function tick() {
+                if (reported) return;
+                if (hasAd()) { report('ok'); return; }
+                if (Date.now() - started > 3000) { report('empty'); return; }
+                setTimeout(tick, 250);
+            })();
+        })();
+    </script>
 </body>
 </html>
